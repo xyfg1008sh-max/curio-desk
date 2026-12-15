@@ -21,6 +21,15 @@ window.CurioInteraction = (() => {
 
   function isAngleAligned(deg, targetAngle) {
     const norm = normalizeAngle(deg);
+    if (Array.isArray(targetAngle)) {
+      return targetAngle.some(t => norm === normalizeAngle(t));
+    }
+    if (targetAngle === 'any45') {
+      return norm % 45 === 0;
+    }
+    if (targetAngle === 'any60') {
+      return norm % 60 === 0;
+    }
     if (targetAngle === 'any90') {
       return norm % 90 === 0;
     }
@@ -35,7 +44,9 @@ window.CurioInteraction = (() => {
     const rootEl = document.createElement('div');
     rootEl.className = 'piece-root';
     if (cfg.extraClass) {
-      rootEl.classList.add(cfg.extraClass);
+      cfg.extraClass.trim().split(/\s+/).forEach(cls => {
+        if (cls) rootEl.classList.add(cls);
+      });
     }
     rootEl.dataset.pieceId = cfg.id;
     rootEl.style.width = `${cfg.w}px`;
@@ -56,8 +67,11 @@ window.CurioInteraction = (() => {
       renderAngle: cfg.initAngle,
       tilt: 0,
       scale: 1,
-      snapped: false,
+      snapped: Boolean(cfg.initSnapped),
     };
+    if (state.snapped) {
+      rootEl.classList.add('is-snapped');
+    }
 
     let tiltRafId = null;
     let spinRafId = null;
@@ -120,27 +134,91 @@ window.CurioInteraction = (() => {
     }
 
     function trySnap() {
-      if (typeof cfg.snapX !== 'number' || typeof cfg.snapY !== 'number') return false;
-      const dist = Math.hypot(state.x - cfg.snapX, state.y - cfg.snapY);
-      if (dist <= SNAP_RADIUS && isAngleAligned(state.angle, cfg.targetAngle)) {
-        state.x = cfg.snapX;
-        state.y = cfg.snapY;
-        state.tilt = 0;
-        state.renderAngle = state.angle;
-        state.snapped = true;
-        rootEl.classList.add('is-snapping', 'is-snapped');
-        bodyEl.classList.add('is-settling');
-        applyTransform();
-        triggerGoldSnapShimmer();
-        window.CurioAudio.playSnap();
-        if (snapTimer !== null) clearTimeout(snapTimer);
-        snapTimer = setTimeout(() => {
-          rootEl.classList.remove('is-snapping');
-          bodyEl.classList.remove('is-settling');
-          snapTimer = null;
-        }, 250);
-        return true;
+      // Optional soft drop-zone snap (e.g., Level 05 burnt matches tossed into brass dish)
+      if (cfg.dropZone) {
+        const dz = cfg.dropZone;
+        const dDist = Math.hypot(state.x - dz.x, state.y - dz.y);
+        if (dDist <= dz.r) {
+          state.snapped = true;
+          rootEl.classList.add('is-snapped');
+          applyTransform();
+          if (cfg.soundProfile === 'match' && window.CurioAudio.playMatchClink) {
+            window.CurioAudio.playMatchClink();
+          } else {
+            window.CurioAudio.playSnap();
+          }
+          return true;
+        }
+        state.snapped = false;
+        rootEl.classList.remove('is-snapped');
+        return false;
       }
+
+      // Optional multi-slot interchangeable snap targets (e.g., Level 04 louvers & Level 07 mirrors)
+      const candidates = Array.isArray(cfg.snapTargets) && cfg.snapTargets.length
+        ? cfg.snapTargets
+        : (typeof cfg.snapX === 'number' && typeof cfg.snapY === 'number'
+            ? [{ x: cfg.snapX, y: cfg.snapY, targetAngle: cfg.targetAngle, snapPosOnly: cfg.snapPosOnly, snapRadius: cfg.snapRadius }]
+            : []);
+
+      if (!candidates.length) return false;
+
+      let best = null;
+      let bestDist = Infinity;
+      for (const cand of candidates) {
+        if (typeof cand.isAvailable === 'function' && !cand.isAvailable(cfg.id)) continue;
+        const rad = cand.snapRadius || cfg.snapRadius || SNAP_RADIUS;
+        const d = Math.hypot(state.x - cand.x, state.y - cand.y);
+        if (d <= rad && d < bestDist) {
+          best = cand;
+          bestDist = d;
+        }
+      }
+
+      if (best) {
+        const angleOk = isAngleAligned(state.angle, best.targetAngle !== undefined ? best.targetAngle : cfg.targetAngle);
+        if (angleOk) {
+          state.x = best.x;
+          state.y = best.y;
+          state.tilt = 0;
+          state.renderAngle = state.angle;
+          state.snapped = true;
+          rootEl.classList.add('is-snapping', 'is-snapped');
+          bodyEl.classList.add('is-settling');
+          applyTransform();
+          triggerGoldSnapShimmer();
+          window.CurioAudio.playSnap();
+          if (snapTimer !== null) clearTimeout(snapTimer);
+          snapTimer = setTimeout(() => {
+            rootEl.classList.remove('is-snapping');
+            bodyEl.classList.remove('is-settling');
+            snapTimer = null;
+          }, 250);
+          return true;
+        }
+
+        // Optional seat-first snap (center in slot even before angle aligns, allowing in-place 45° clicks!)
+        if (best.snapPosOnly || cfg.snapPosOnly) {
+          state.x = best.x;
+          state.y = best.y;
+          state.tilt = 0;
+          state.renderAngle = state.angle;
+          state.snapped = false;
+          rootEl.classList.remove('is-snapped');
+          rootEl.classList.add('is-snapping');
+          bodyEl.classList.add('is-settling');
+          applyTransform();
+          window.CurioAudio.playDrop();
+          if (snapTimer !== null) clearTimeout(snapTimer);
+          snapTimer = setTimeout(() => {
+            rootEl.classList.remove('is-snapping');
+            bodyEl.classList.remove('is-settling');
+            snapTimer = null;
+          }, 220);
+          return true;
+        }
+      }
+
       state.snapped = false;
       rootEl.classList.remove('is-snapped');
       return false;
@@ -187,10 +265,13 @@ window.CurioInteraction = (() => {
       tiltRafId = requestAnimationFrame(decay);
     }
 
-    // Preserve logical layer boost (e.g., Level 3 jewel acetates above Prussian frame)
+    // Preserve logical layer boost (e.g., Level 3/8 jewel acetates above Prussian frame/pinned dial)
+    const isPinned = cfg.draggable === false;
+    const rotateStep = cfg.rotateStep || 45;
+    if (isPinned) rootEl.classList.add('is-pinned');
     zCounter += 1;
     const zBoost = cfg.zBoost || 0;
-    rootEl.style.zIndex = String(zCounter + zBoost);
+    rootEl.style.zIndex = String(isPinned ? (10 + zBoost) : (zCounter + zBoost));
     applyTransform();
 
     let pointerId = null;
@@ -226,12 +307,15 @@ window.CurioInteraction = (() => {
       prevPieceX = state.x;
       dragged = false;
 
-      zCounter += 1;
-      rootEl.style.zIndex = String(zCounter + zBoost);
-      rootEl.classList.remove('is-hovering', 'is-snapping', 'is-snapped');
+      if (!isPinned) {
+        zCounter += 1;
+        rootEl.style.zIndex = String(zCounter + zBoost);
+      }
+      rootEl.classList.remove('is-hovering', 'is-snapping');
+      if (!isPinned) rootEl.classList.remove('is-snapped');
       bodyEl.classList.remove('is-rotating', 'is-settling');
       rootEl.classList.add('is-lifting');
-      state.scale = 1.028;
+      state.scale = isPinned ? 1.008 : 1.028;
       state.tilt = 0;
       state.renderAngle = state.angle;
       applyTransform();
@@ -239,7 +323,7 @@ window.CurioInteraction = (() => {
     });
 
     bodyEl.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== pointerId) return;
+      if (e.pointerId !== pointerId || isPinned) return;
       const dxScreen = e.clientX - startClientX;
       const dyScreen = e.clientY - startClientY;
       if (!dragged && Math.hypot(dxScreen, dyScreen) > CLICK_THRESHOLD) {
@@ -275,15 +359,19 @@ window.CurioInteraction = (() => {
       }
 
       if (!dragged) {
-        // CLICK -> Tactile micro-lift + clockwise 45° spring twist!
+        // CLICK -> Tactile micro-lift + clockwise spring twist (45° default, or 60° for Level 08 astrolabe!)
         const prevAngle = state.angle;
-        state.angle += 45;
+        state.angle += rotateStep;
         state.tilt = 0;
-        state.scale = 1.022;
+        state.scale = isPinned ? 1.008 : 1.022;
         bodyEl.classList.add('is-rotating');
         applyTransform();
         runSpinMaskSync(prevAngle, state.angle, 205);
-        window.CurioAudio.playRotate();
+        if (cfg.soundProfile === 'mirror' && window.CurioAudio.playMirrorClick) {
+          window.CurioAudio.playMirrorClick();
+        } else {
+          window.CurioAudio.playRotate();
+        }
         if (typeof onUserVerb === 'function') onUserVerb('rotate');
 
         // Settle cleanly back onto the 600g cotton paper midway through the twist
@@ -294,7 +382,7 @@ window.CurioInteraction = (() => {
           liftTimer = setTimeout(() => {
             bodyEl.classList.remove('is-rotating');
             liftTimer = null;
-            trySnap();
+            if (!isPinned) trySnap();
           }, 135);
         }, 85);
       } else {
@@ -331,8 +419,9 @@ window.CurioInteraction = (() => {
         state.renderAngle = cfg.initAngle;
         state.tilt = 0;
         state.scale = 1;
-        state.snapped = false;
+        state.snapped = Boolean(cfg.initSnapped);
         rootEl.classList.remove('is-lifting', 'is-hovering', 'is-snapped', 'just-snapped');
+        if (state.snapped) rootEl.classList.add('is-snapped');
         rootEl.classList.add('is-snapping');
         bodyEl.classList.add('is-settling');
         applyTransform();

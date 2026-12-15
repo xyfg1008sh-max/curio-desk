@@ -19,6 +19,14 @@
   const btnMute = document.getElementById('btn-mute');
   const btnClear = document.getElementById('btn-clear');
   const btnUnlock = document.getElementById('btn-unlock');
+  const btnHubBack = document.getElementById('btn-hub-back');
+
+  const hubScene = document.getElementById('hub-scene');
+  const hubHotspots = document.getElementById('hub-hotspots');
+  const hubPips = document.getElementById('hub-pips');
+  const hubProgressText = document.getElementById('hub-progress-text');
+  const btnHubMute = document.getElementById('btn-hub-mute');
+  const btnHubClearSave = document.getElementById('btn-hub-clear-save');
 
   const verbHint = document.getElementById('verb-hint');
   const galleryWhisper = document.getElementById('gallery-whisper');
@@ -29,7 +37,22 @@
   const btnMoreHint = document.getElementById('btn-more-hint');
   const btnCloseHint = document.getElementById('btn-close-hint');
 
+  const STORAGE_KEY = 'curio_desk_solved_v1';
+
+  // Exact pixel coordinates matching the 8 physical objects inside the sunlit studio bedroom (assets/bg_hub_room_banana3.jpg 1600x900)
+  const HUB_SPOTS = [
+    { id: 1, x: 1368, y: 242, w: 420, h: 190, roomLabel: '书架星图手札', beaconPos: 'left:50%;top:54%;transform:translate(-50%,-50%);' },
+    { id: 2, x: 814,  y: 284, w: 340, h: 210, roomLabel: '墙面日月版画', beaconPos: 'left:50%;top:54%;transform:translate(-50%,-50%);' },
+    { id: 3, x: 162,  y: 462, w: 280, h: 380, roomLabel: '窗边涂鸦画板', beaconPos: 'left:54%;top:52%;transform:translate(-50%,-50%);' },
+    { id: 4, x: 1388, y: 778, w: 340, h: 175, roomLabel: '床头光栅书签', beaconPos: 'left:56%;top:56%;transform:translate(-50%,-50%);', capTop: true },
+    { id: 5, x: 648,  y: 496, w: 215, h: 108, roomLabel: '桌上废火柴匣', beaconPos: 'left:48%;top:52%;transform:translate(-50%,-50%);', capTop: true },
+    { id: 6, x: 822,  y: 552, w: 288, h: 112, roomLabel: '桌面硫酸描纸', beaconPos: 'left:50%;top:52%;transform:translate(-50%,-50%);' },
+    { id: 7, x: 382,  y: 432, w: 148, h: 192, roomLabel: '窗台折光棱镜', beaconPos: 'left:48%;top:56%;transform:translate(-50%,-50%);' },
+    { id: 8, x: 1056, y: 472, w: 196, h: 280, roomLabel: '立式六象星盘 · 终章', beaconPos: 'left:50%;top:48%;transform:translate(-50%,-50%);' },
+  ];
+
   let currentScale = 1;
+  let currentView = 'hub';
   let currentLevelIdx = 0;
   let codeInput = [];
   let activePieces = [];
@@ -38,7 +61,37 @@
   let seenRotate = false;
   let seenDrag = false;
   let whisperTimer = null;
-  const solvedIds = new Set();
+  let clearSaveArmed = false;
+  let clearSaveTimer = null;
+  let lastCollectedId = null;
+
+  function loadSolvedIds() {
+    const set = new Set();
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          parsed.forEach(n => {
+            if (typeof n === 'number') set.add(n);
+          });
+        }
+      }
+    } catch (_) {
+      // Ignore storage errors under strict file:// policies
+    }
+    return set;
+  }
+
+  function persistSolvedIds() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(solvedIds)));
+    } catch (_) {
+      // Ignore storage errors
+    }
+  }
+
+  const solvedIds = loadSolvedIds();
 
   function updateResponsiveScale() {
     const pad = 16;
@@ -70,34 +123,21 @@
 
   function renderDrawerPips(celebrateSolved = false) {
     drawerGrid.innerHTML = '';
+    // Pure passive recessed brass status pearls (level switching lives exclusively in the Grand Scene!)
     window.CurioLevels.LEVELS.forEach((lvl, idx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'drawer-pip';
-      btn.dataset.drawerCode = lvl.code;
-      btn.setAttribute('aria-label', `第 ${lvl.code} 屉 · ${lvl.shortName}`);
-      if (idx === currentLevelIdx) btn.classList.add('is-current');
+      const pip = document.createElement('span');
+      pip.className = 'drawer-pip';
+      pip.dataset.drawerCode = lvl.code;
+      pip.setAttribute('aria-hidden', 'true');
+      if (idx === currentLevelIdx) pip.classList.add('is-current');
       if (solvedIds.has(lvl.id)) {
-        btn.classList.add('is-solved');
+        pip.classList.add('is-solved');
         if (celebrateSolved) {
-          btn.style.animationDelay = `${idx * 90}ms`;
-          btn.classList.add('is-celebrating');
+          pip.style.animationDelay = `${idx * 90}ms`;
+          pip.classList.add('is-celebrating');
         }
       }
-      if (!lvl.playable) {
-        btn.classList.add('is-future');
-        btn.disabled = true;
-        btn.title = `第 ${lvl.code} 屉 · ${lvl.shortName}（完整版开放）`;
-      } else {
-        const mark = solvedIds.has(lvl.id) ? ' ✓' : '';
-        btn.title = `第 ${lvl.code} 屉 · ${lvl.shortName}${mark}`;
-        btn.addEventListener('click', () => {
-          if (idx !== currentLevelIdx && !isTransitioning) {
-            transitionToLevel(idx, false);
-          }
-        });
-      }
-      drawerGrid.appendChild(btn);
+      drawerGrid.appendChild(pip);
     });
   }
 
@@ -195,6 +235,9 @@
         handleUserVerb
       )
     );
+    if (typeof lvl.onLevelMount === 'function') {
+      lvl.onLevelMount(activePieces);
+    }
 
     renderDrawerPips();
   }
@@ -242,6 +285,8 @@
 
       const wasAllSolved = window.CurioLevels.LEVELS.filter(l => l.playable).every(l => solvedIds.has(l.id));
       solvedIds.add(lvl.id);
+      lastCollectedId = lvl.id;
+      persistSolvedIds();
       const isNowAllSolved = window.CurioLevels.LEVELS.filter(l => l.playable).every(l => solvedIds.has(l.id));
 
       // Watchmaker sequential golden light cascade across the 4 amber jewel pearls!
@@ -253,21 +298,24 @@
       });
 
       renderDrawerPips(isNowAllSolved && !wasAllSolved);
+      renderHub();
 
       const playableLevels = window.CurioLevels.LEVELS.map((l, i) => ({ l, i })).filter(x => x.l.playable);
-      const nextEntry = playableLevels.find(x => x.i > currentLevelIdx);
-      const nextIdx = nextEntry ? nextEntry.i : playableLevels[0].i;
 
-      if (isNowAllSolved) {
+      if (isNowAllSolved && !wasAllSolved) {
         if (verbHint) verbHint.classList.add('is-dismissed');
-        showWhisper('前 03 屉均已开启 · 可轻触右下黄铜圆点重温任意抽屉', 5200);
+        const totalPlayable = playableLevels.length;
+        const codeText = String(totalPlayable).padStart(2, '0');
+        showWhisper(`全部 ${codeText} 屉均已启封 · 正在返回房间点亮全套藏品`, 4800);
+      } else {
+        showWhisper(`第 ${lvl.code} 屉已启封 · 正在返回房间`, 2600);
       }
 
-      // After the 4 amber lights cascade, slide current cotton sheet out & glide next drawer in!
+      // After the 4 amber lights cascade, give a brief savor beat then smoothly pull camera back to the Grand Room!
       setTimeout(() => {
         isTransitioning = false;
-        transitionToLevel(nextIdx, true);
-      }, 620);
+        returnToHub(true);
+      }, 1200);
     } else {
       window.CurioAudio.playError();
       refreshLockUI('is-wrong');
@@ -312,9 +360,150 @@
     verifyAnswer();
   });
 
+  // =========================================================================
+  // M3 GRAND SUNLIT DESK INTERACTIVE HUB RENDERER & ZOOM CHOREOGRAPHY
+  // =========================================================================
+  function getSpotForLevel(levelId) {
+    return HUB_SPOTS.find(s => s.id === levelId) || { x: 800, y: 450, w: 240, h: 220 };
+  }
+
+  function renderHub(celebrateId = null) {
+    if (!hubHotspots || !hubPips || !hubProgressText) return;
+    hubHotspots.innerHTML = '';
+    hubPips.innerHTML = '';
+
+    const levels = window.CurioLevels.LEVELS;
+    const total = levels.filter(l => l.playable).length;
+    const solvedCount = levels.filter(l => l.playable && solvedIds.has(l.id)).length;
+
+    levels.forEach((lvl, idx) => {
+      const spot = getSpotForLevel(lvl.id);
+      const isSolved = solvedIds.has(lvl.id);
+
+      // Hotspot over each physical desk curio
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hub-spot'
+        + (isSolved ? ' is-solved' : '')
+        + (celebrateId === lvl.id ? ' just-collected' : '')
+        + (spot.capTop ? ' cap-top' : '');
+      btn.dataset.drawerCode = lvl.code;
+      btn.style.left = `${spot.x}px`;
+      btn.style.top = `${spot.y}px`;
+      btn.style.width = `${spot.w}px`;
+      btn.style.height = `${spot.h}px`;
+      const displayLabel = spot.roomLabel || lvl.shortName;
+      btn.setAttribute('aria-label', `${displayLabel}（第 ${lvl.code} 屉${isSolved ? '，已启封' : ''}）`);
+      btn.innerHTML = `
+        <span class="hub-spot-aura" aria-hidden="true"></span>
+        <span class="hub-beacon" style="${spot.beaconPos || ''}" aria-hidden="true">
+          <span class="hub-ripple-ring"></span>
+          <span class="hub-ripple-ring ring-2"></span>
+          <span class="hub-ripple-ring ring-3"></span>
+          <span class="hub-beacon-dot"></span>
+          <svg class="hub-star-seal" viewBox="0 0 24 24" width="28" height="28">
+            <path d="M12 2 Q13.4 10.6 22 12 Q13.4 13.4 12 22 Q10.6 13.4 2 12 Q10.6 10.6 12 2 Z" fill="#f3c55a" stroke="#9e6d14" stroke-width="0.9"/>
+            <circle cx="12" cy="12" r="2.2" fill="#fffdf3"/>
+          </svg>
+        </span>
+        <span class="hub-caption">
+          ${displayLabel}${isSolved ? '<span class="hub-caption-check">✦</span>' : ''}
+        </span>
+      `;
+      btn.addEventListener('pointerenter', () => {
+        if (currentView === 'hub' && !isTransitioning && window.CurioAudio.playHubHover) {
+          window.CurioAudio.playHubHover();
+        }
+      });
+      btn.addEventListener('click', () => {
+        if (currentView === 'hub' && !isTransitioning) {
+          enterDrawerFromHub(idx);
+        }
+      });
+      hubHotspots.appendChild(btn);
+
+      // Matching subtle brass progress pip
+      const pip = document.createElement('span');
+      pip.className = 'hub-pip' + (isSolved ? ' is-solved' : '');
+      hubPips.appendChild(pip);
+    });
+
+    const totalText = String(total).padStart(2, '0');
+    if (solvedCount >= total) {
+      hubProgressText.textContent = `✦ 全部 ${totalText} 件藏品均已启封 · 晴日画室圆满收藏 ✦`;
+      hubProgressText.classList.add('is-complete');
+    } else {
+      hubProgressText.textContent = `探索房间物件解开谜匣 · 已启封 ${solvedCount} / ${totalText}`;
+      hubProgressText.classList.remove('is-complete');
+    }
+
+    if (btnHubClearSave) {
+      btnHubClearSave.hidden = solvedCount === 0;
+    }
+  }
+
+  function enterDrawerFromHub(targetIdx) {
+    if (isTransitioning) return;
+    isTransitioning = true;
+    const lvl = window.CurioLevels.LEVELS[targetIdx];
+    const spot = getSpotForLevel(lvl.id);
+
+    mountLevelContent(targetIdx);
+    if (window.CurioAudio.playHubZoom) window.CurioAudio.playHubZoom('in');
+
+    hubScene.style.transformOrigin = `${spot.x}px ${spot.y}px`;
+    hubScene.classList.remove('is-zooming-out-prep');
+    void hubScene.offsetWidth;
+    hubScene.classList.add('is-zooming-in');
+
+    setTimeout(() => {
+      currentView = 'drawer';
+      cabinetEl.classList.remove('view-hub');
+      cabinetEl.classList.add('view-drawer');
+      hubScene.classList.remove('is-zooming-in');
+      isTransitioning = false;
+    }, 480);
+  }
+
+  function returnToHub(celebrateLatest = false) {
+    if (isTransitioning || currentView === 'hub') return;
+    isTransitioning = true;
+    hintPopover.hidden = true;
+
+    const lvl = window.CurioLevels.LEVELS[currentLevelIdx];
+    const spot = getSpotForLevel(lvl.id);
+    renderHub(celebrateLatest ? lastCollectedId : null);
+
+    if (window.CurioAudio.playHubZoom) window.CurioAudio.playHubZoom('out');
+
+    hubScene.style.transformOrigin = `${spot.x}px ${spot.y}px`;
+    hubScene.classList.add('is-zooming-out-prep');
+    cabinetEl.classList.remove('view-drawer');
+    cabinetEl.classList.add('view-hub');
+    currentView = 'hub';
+    void hubScene.offsetWidth;
+
+    requestAnimationFrame(() => {
+      hubScene.classList.remove('is-zooming-out-prep');
+    });
+
+    setTimeout(() => {
+      isTransitioning = false;
+    }, 500);
+  }
+
+  function syncMuteUI(isMuted) {
+    [btnMute, btnHubMute].forEach(b => {
+      if (!b) return;
+      b.setAttribute('aria-pressed', String(isMuted));
+      b.title = isMuted ? '拟声音效：关' : '拟声音效：开';
+    });
+  }
+
   // Keyboard Support Mirroring Physical Hardware Tactility
   window.addEventListener('keydown', (e) => {
     if (isTransitioning) return;
+    if (currentView !== 'drawer') return;
     const k = e.key.toUpperCase();
     const valid = ['A', 'B', 'C', 'D', 'E', 'F'];
     if (valid.includes(k)) {
@@ -327,10 +516,49 @@
       }
     } else if (e.key === 'Enter') {
       if (codeInput.length > 0) verifyAnswer();
-    } else if (e.key === 'Escape' && !hintPopover.hidden) {
-      hintPopover.hidden = true;
+    } else if (e.key === 'Escape') {
+      if (!hintPopover.hidden) {
+        hintPopover.hidden = true;
+      } else {
+        returnToHub(false);
+      }
     }
   });
+
+  if (btnHubBack) {
+    btnHubBack.addEventListener('click', () => returnToHub(false));
+  }
+
+  if (btnHubClearSave) {
+    btnHubClearSave.addEventListener('click', () => {
+      if (!clearSaveArmed) {
+        clearSaveArmed = true;
+        btnHubClearSave.classList.add('is-armed');
+        btnHubClearSave.title = '再点一次确认清空全部进度';
+        if (hubProgressText) {
+          hubProgressText.textContent = '再轻点一次右上重置图标，清空全部收藏记录';
+        }
+        if (clearSaveTimer !== null) clearTimeout(clearSaveTimer);
+        clearSaveTimer = setTimeout(() => {
+          clearSaveArmed = false;
+          btnHubClearSave.classList.remove('is-armed');
+          btnHubClearSave.title = '清空通关收藏进度';
+          renderHub();
+        }, 3600);
+      } else {
+        clearSaveArmed = false;
+        if (clearSaveTimer !== null) clearTimeout(clearSaveTimer);
+        btnHubClearSave.classList.remove('is-armed');
+        btnHubClearSave.title = '清空通关收藏进度';
+        solvedIds.clear();
+        lastCollectedId = null;
+        persistSolvedIds();
+        window.CurioAudio.playClear();
+        renderDrawerPips();
+        renderHub();
+      }
+    });
+  }
 
   // Frameless Gallery Micro-Controls
   btnReset.addEventListener('click', () => {
@@ -369,13 +597,34 @@
     }
   });
 
-  btnMute.addEventListener('click', () => {
-    const isMuted = window.CurioAudio.toggleMute();
-    btnMute.setAttribute('aria-pressed', String(isMuted));
-    btnMute.title = isMuted ? '拟声音效：关' : '拟声音效：开';
+  [btnMute, btnHubMute].forEach(b => {
+    if (!b) return;
+    b.addEventListener('click', () => {
+      const isMuted = window.CurioAudio.toggleMute();
+      syncMuteUI(isMuted);
+    });
   });
 
   window.addEventListener('resize', updateResponsiveScale);
   updateResponsiveScale();
-  mountLevelContent(0);
+  renderHub();
+
+  // Optional direct-drawer URL param (?drawer=01..08); default lands on M3 Grand Sunlit Desk Hub!
+  const urlParams = new URLSearchParams(window.location.search);
+  const directCode = urlParams.get('drawer');
+  const directIdx = directCode
+    ? window.CurioLevels.LEVELS.findIndex(l => l.code === directCode.padStart(2, '0') && l.playable)
+    : -1;
+
+  if (directIdx >= 0) {
+    currentView = 'drawer';
+    cabinetEl.classList.remove('view-hub');
+    cabinetEl.classList.add('view-drawer');
+    mountLevelContent(directIdx);
+  } else {
+    currentView = 'hub';
+    cabinetEl.classList.remove('view-drawer');
+    cabinetEl.classList.add('view-hub');
+    mountLevelContent(0);
+  }
 })();

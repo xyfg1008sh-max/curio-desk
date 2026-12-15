@@ -262,6 +262,128 @@ window.CurioAudio = (() => {
     });
   }
 
+  function playMirrorClick() {
+    const ac = ensureCtx();
+    if (!ac) return;
+    const now = ac.currentTime;
+    // Crisp watchmaker brass detent + crystalline optical glass harmonic
+    const ping = ac.createOscillator();
+    ping.type = 'sine';
+    ping.frequency.setValueAtTime(1480 + Math.random() * 60, now);
+    ping.frequency.exponentialRampToValueAtTime(1180, now + 0.09);
+    const pg = ac.createGain();
+    pg.gain.setValueAtTime(0.065, now);
+    pg.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    ping.connect(pg).connect(ac.destination);
+    ping.start(now);
+    ping.stop(now + 0.12);
+
+    const tick = ac.createOscillator();
+    tick.type = 'triangle';
+    tick.frequency.setValueAtTime(420, now);
+    tick.frequency.exponentialRampToValueAtTime(180, now + 0.028);
+    const tg = ac.createGain();
+    tg.gain.setValueAtTime(0.085, now);
+    tg.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+    tick.connect(tg).connect(ac.destination);
+    tick.start(now);
+    tick.stop(now + 0.036);
+  }
+
+  function playSunGemIgnite() {
+    const ac = ensureCtx();
+    if (!ac) return;
+    const now = ac.currentTime;
+    // Luminous sunlit crystal chord when Level 07A beam ignites the final Sun-Gem
+    [587.33, 880.0, 1174.66, 1479.98].forEach((freq, i) => {
+      const t = now + i * 0.065;
+      const osc = ac.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
+      osc.connect(g).connect(ac.destination);
+      osc.start(t);
+      osc.stop(t + 0.55);
+    });
+  }
+
+  function playMatchClink() {
+    const ac = ensureCtx();
+    if (!ac) return;
+    const now = ac.currentTime;
+    // Dry birch wood stick landing cleanly inside hollow satin-brass ash dish
+    const wood = ac.createOscillator();
+    wood.type = 'triangle';
+    wood.frequency.setValueAtTime(860 + Math.random() * 80, now);
+    wood.frequency.exponentialRampToValueAtTime(340, now + 0.038);
+    const wg = ac.createGain();
+    wg.gain.setValueAtTime(0.09, now);
+    wg.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+    wood.connect(wg).connect(ac.destination);
+    wood.start(now);
+    wood.stop(now + 0.045);
+
+    const brass = ac.createOscillator();
+    brass.type = 'sine';
+    brass.frequency.setValueAtTime(1760, now + 0.008);
+    const bg = ac.createGain();
+    bg.gain.setValueAtTime(0.032, now + 0.008);
+    bg.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    brass.connect(bg).connect(ac.destination);
+    brass.start(now + 0.008);
+    brass.stop(now + 0.15);
+  }
+
+  function playHubHover() {
+    const ac = ensureCtx();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(660, now);
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.032);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.025, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+    osc.connect(g).connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.045);
+  }
+
+  function playHubZoom(direction = 'in') {
+    const ac = ensureCtx();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const dur = 0.34;
+    const src = ac.createBufferSource();
+    src.buffer = makeSmoothNoiseBuffer(ac, dur, direction === 'in' ? 0.32 : 0.2);
+    const filt = ac.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.frequency.setValueAtTime(direction === 'in' ? 520 : 1080, now);
+    filt.frequency.exponentialRampToValueAtTime(direction === 'in' ? 1180 : 480, now + dur);
+    filt.Q.value = 1.2;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.052, now + dur * 0.3);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(filt).connect(g).connect(ac.destination);
+    src.start(now);
+
+    // Subtle warm harmonic bell accent
+    const osc = ac.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(direction === 'in' ? 523.25 : 659.25, now + 0.04);
+    osc.frequency.exponentialRampToValueAtTime(direction === 'in' ? 659.25 : 523.25, now + 0.22);
+    const og = ac.createGain();
+    og.gain.setValueAtTime(0.042, now + 0.04);
+    og.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    osc.connect(og).connect(ac.destination);
+    osc.start(now + 0.04);
+    osc.stop(now + 0.28);
+  }
+
   return {
     playPickup,
     playDrop,
@@ -273,6 +395,11 @@ window.CurioAudio = (() => {
     playPaperSlide,
     playError,
     playUnlock,
+    playMirrorClick,
+    playSunGemIgnite,
+    playMatchClink,
+    playHubHover,
+    playHubZoom,
     toggleMute() {
       muted = !muted;
       return muted;
