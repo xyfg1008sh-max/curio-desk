@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>晴日百物匣 · CURIO DESK</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23224a81'/%3E%3Cpath d='M16 5 Q17.4 14.6 27 16 Q17.4 17.4 16 27 Q14.6 17.4 5 16 Q14.6 14.6 16 5 Z' fill='%23e5c372'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Shared Archival Paper Patterns, Hand-Torn Deckled Edges & Fine Risograph Pigment Filters -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+    <defs>
+      <pattern id="pat-prussian" patternUnits="userSpaceOnUse" width="256" height="256">
+        <image href="assets/tex_prussian.jpg" width="256" height="256" preserveAspectRatio="xMidYMid slice" />
+      </pattern>
+      <pattern id="pat-alabaster" patternUnits="userSpaceOnUse" width="256" height="256">
+        <image href="assets/tex_alabaster.jpg" width="256" height="256" preserveAspectRatio="xMidYMid slice" />
+      </pattern>
+
+      <!-- Organic handmade 600g cotton-rag deckled edge for Prussian cardstock -->
+      <filter id="deckled-edge" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.055" numOctaves="4" seed="17" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.6" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+
+      <!-- Delicate softer hand-torn edge for Level 2 printmaking ribbons -->
+      <filter id="deckled-ribbon" x="-3%" y="-6%" width="106%" height="112%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.068" numOctaves="3" seed="29" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+
+      <!-- Ultra-fine high-frequency risograph cotton-ink grain (applied strictly to ink strokes, never dirtying paper) -->
+      <filter id="riso-ink" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="2" seed="7" result="grain" />
+        <feColorMatrix in="grain" type="matrix" values="
+          0 0 0 0 0
+          0 0 0 0 0
+          0 0 0 0 0
+          0 0 0 0.14 0.88" result="alphaGrain" />
+        <feComposite in="SourceGraphic" in2="alphaGrain" operator="in" />
+      </filter>
+    </defs>
+  </svg>
+
+  <main class="viewport-shell">
+    <!-- 1600x900 Spotless Smoked-Oak & 600g Cotton-Rag Curio Tray Stage -->
+    <div id="cabinet" class="cabinet" role="application" aria-label="晴日百物匣解谜游戏">
+
+      <!-- Living Afternoon Olive-Branch Dappled Sunlight Shadow (14s gentle breeze cycle) -->
+      <div class="foliage-breeze" aria-hidden="true">
+        <svg viewBox="0 0 540 420" width="540" height="420">
+          <defs>
+            <filter id="foliage-blur" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="11" />
+            </filter>
+          </defs>
+          <g filter="url(#foliage-blur)" fill="#5c4932">
+            <!-- Primary diagonal olive branch -->
+            <path d="M-24,-16 C48,46 132,126 246,208 C294,242 332,272 372,306" stroke="#5c4932" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+            <!-- Soft elongated olive leaves along main stem -->
+            <ellipse cx="78" cy="36" rx="44" ry="12" transform="rotate(-14 78 36)"/>
+            <ellipse cx="48" cy="96" rx="42" ry="11.5" transform="rotate(42 48 96)"/>
+            <ellipse cx="146" cy="82" rx="48" ry="13" transform="rotate(-8 146 82)"/>
+            <ellipse cx="116" cy="148" rx="46" ry="12" transform="rotate(48 116 148)"/>
+            <ellipse cx="218" cy="138" rx="45" ry="11.5" transform="rotate(-12 218 138)"/>
+            <ellipse cx="188" cy="206" rx="44" ry="11" transform="rotate(52 188 206)"/>
+            <ellipse cx="292" cy="198" rx="42" ry="10.5" transform="rotate(-6 292 198)"/>
+            <ellipse cx="268" cy="264" rx="40" ry="10.5" transform="rotate(46 268 264)"/>
+            <ellipse cx="348" cy="272" rx="34" ry="9" transform="rotate(24 348 272)"/>
+            <!-- Secondary upper twig -->
+            <path d="M98,-20 C166,18 242,58 326,96" stroke="#5c4932" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <ellipse cx="192" cy="12" rx="40" ry="10" transform="rotate(-16 192 12)"/>
+            <ellipse cx="264" cy="48" rx="42" ry="10.5" transform="rotate(8 264 48)"/>
+            <ellipse cx="322" cy="86" rx="34" ry="9" transform="rotate(22 322 86)"/>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Whisper-Quiet Frameless Gallery Micro-Icons Tucked Outside Top-Right Oak Frame -->
+      <div class="gallery-controls" aria-label="画廊控制">
+        <button id="btn-reset" class="micro-icon-btn" type="button" title="重置本屉物件" aria-label="重置本屉物件">
+          <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.2 8.2A6.2 6.2 0 1 1 5.6 14.3"/>
+            <polyline points="3.5 4.2 3.8 8.4 8 8.1"/>
+          </svg>
+        </button>
+        <button id="btn-hint" class="micro-icon-btn" type="button" title="渐进提示" aria-label="查看渐进提示">
+          <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 3.2a4.6 4.6 0 0 0-2.7 8.3c.6.45 1 1.15 1 1.9h3.4c0-.75.4-1.45 1-1.9A4.6 4.6 0 0 0 10 3.2z"/>
+            <line x1="8.3" y1="15.8" x2="11.7" y2="15.8"/>
+            <line x1="9" y1="17.8" x2="11" y2="17.8"/>
+          </svg>
+        </button>
+        <button id="btn-mute" class="micro-icon-btn" type="button" title="拟声音效：开" aria-label="开关拟声音效" aria-pressed="false">
+          <svg class="icon-sound-on" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="3.5 8 7.2 8 11.2 4.6 11.2 15.4 7.2 12 3.5 12"/>
+            <path d="M14 7.4a3.8 3.8 0 0 1 0 5.2"/>
+            <path d="M16.1 5.4a6.6 6.6 0 0 1 0 9.2"/>
+          </svg>
+          <svg class="icon-sound-off" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="3.5 8 7.2 8 11.2 4.6 11.2 15.4 7.2 12 3.5 12"/>
+            <line x1="14" y1="7.5" x2="17.6" y2="12.5"/>
+            <line x1="17.6" y1="7.5" x2="14" y2="12.5"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Progressive Non-Spoiler Archival Hint Card (Anchored cleanly below micro-icons when toggled) -->
+      <div id="hint-popover" class="hint-popover" hidden>
+        <div class="hint-header">
+          <span id="hint-tier-label">提示 1 / 3</span>
+          <button id="btn-close-hint" class="hint-close" type="button" aria-label="关闭提示">×</button>
+        </div>
+        <p id="hint-body" class="hint-body"></p>
+        <div class="hint-footer">
+          <button id="btn-more-hint" class="hint-next-btn" type="button">再看一步</button>
+        </div>
+      </div>
+
+      <!-- LEFT: Inner Smoked-Oak Tray Cavity Aligned to the Pixel (x:108..1004, y:115..792) -->
+      <section class="drawer-well" aria-label="抽屉解谜桌面">
+        <div id="drawer-sheet" class="drawer-sheet">
+          <!-- Layer 1: Subtle level environmental accents -->
+          <div id="layer-env" class="stage-layer layer-env" aria-hidden="true"></div>
+
+          <!-- Layer 2: Static Puzzle Anchors (不可交互解密物件，平贴棉纸) -->
+          <div id="layer-static" class="stage-layer layer-static"></div>
+
+          <!-- Layer 3: Interactive Puzzle Objects (仅支持点击旋转 45° + 拖拽移动) -->
+          <div id="layer-interactive" class="stage-layer layer-interactive"></div>
+        </div>
+      </section>
+
+      <!-- First-Interaction Whisper Prompt Outside Bottom Oak Rim (Auto-fades permanently after 1 rotate + 1 drag) -->
+      <div id="verb-hint" class="verb-hint">
+        <span>点击旋转 45°</span>
+        <span class="verb-sep">·</span>
+        <span>拖拽自由移动</span>
+      </div>
+
+      <!-- Transient Whisper Gallery Completion Line (Non-blocking, zero modal!) -->
+      <div id="gallery-whisper" class="gallery-whisper" aria-live="polite"></div>
+
+      <!-- RIGHT: Seamless Dieter-Rams Porcelain & Brushed-Brass Hardware Inside Debossed Groove -->
+      <aside class="side-panel" aria-label="陶瓷机械密码锁与8格抽屉">
+        <span id="sr-status" class="sr-only" aria-live="polite"></span>
+
+        <section id="lock-housing" class="lock-housing" aria-label="6键陶瓷机械密码锁">
+          <!-- 4 Recessed Amber Jewel Indicator Pearls -->
+          <div class="bulb-row" aria-label="密码输入指示灯">
+            <span class="bulb" data-slot="0"></span>
+            <span class="bulb" data-slot="1"></span>
+            <span class="bulb" data-slot="2"></span>
+            <span class="bulb" data-slot="3"></span>
+          </div>
+
+          <!-- Deep Charcoal Recessed Mechanical Keypad Bezel + 6 Sculpted Concave Porcelain Keycaps -->
+          <div class="keypad-well">
+            <div class="keypad-grid" role="group" aria-label="字母陶瓷按键 A 到 F">
+              <button class="keycap" type="button" data-key="A" aria-label="输入 A"><span class="keycap-dish"><span class="keycap-glyph">A</span></span></button>
+              <button class="keycap" type="button" data-key="B" aria-label="输入 B"><span class="keycap-dish"><span class="keycap-glyph">B</span></span></button>
+              <button class="keycap" type="button" data-key="C" aria-label="输入 C"><span class="keycap-dish"><span class="keycap-glyph">C</span></span></button>
+              <button class="keycap" type="button" data-key="D" aria-label="输入 D"><span class="keycap-dish"><span class="keycap-glyph">D</span></span></button>
+              <button class="keycap" type="button" data-key="E" aria-label="输入 E"><span class="keycap-dish"><span class="keycap-glyph">E</span></span></button>
+              <button class="keycap" type="button" data-key="F" aria-label="输入 F"><span class="keycap-dish"><span class="keycap-glyph">F</span></span></button>
+            </div>
+          </div>
+
+          <!-- Deep Mechanical Trough Holding Pure Solid Horizontally Brushed Satin-Brass Push Bar (Zero Printed Text!) -->
+          <div class="brass-well">
+            <button id="btn-unlock" class="brass-bar" type="button" title="按下黄铜推杆解锁" aria-label="按下拉丝黄铜推杆解锁抽屉">
+              <span class="brass-bevel" aria-hidden="true"></span>
+            </button>
+          </div>
+
+          <!-- Tiny Machined Recessed Brass Reset Micro-Pin (Unobtrusive clear input) -->
+          <button id="btn-clear" class="btn-clear-pin" type="button" title="清空已输入密码 (Backspace)" aria-label="清空已输入密码"></button>
+        </section>
+
+        <!-- 8 Recessed Brass Drawer-Slot Pips Along Lower Groove -->
+        <nav class="drawer-pips-wrap" aria-label="8格抽屉切换">
+          <div id="drawer-grid" class="drawer-pips"></div>
+        </nav>
+      </aside>
+    </div>
+  </main>
+
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/interaction.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
