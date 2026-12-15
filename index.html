@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>晴日百物匣 · CURIO DESK</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23224a81'/%3E%3Cpath d='M16 5 Q17.4 14.6 27 16 Q17.4 17.4 16 27 Q14.6 17.4 5 16 Q14.6 14.6 16 5 Z' fill='%23e5c372'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
   <!-- Shared Archival Paper Patterns, Hand-Torn Deckled Edges & Fine Risograph Pigment Filters -->
@@ -45,9 +45,9 @@
 
   <main class="viewport-shell">
     <!-- 1600x900 Spotless Smoked-Oak & 600g Cotton-Rag Curio Tray Stage -->
-    <div id="cabinet" class="cabinet" role="application" aria-label="晴日百物匣解谜游戏">
+    <div id="cabinet" class="cabinet view-hub" role="application" aria-label="晴日百物匣解谜游戏">
 
-      <!-- Living Afternoon Olive-Branch Dappled Sunlight Shadow (14s gentle breeze cycle) -->
+      <!-- Living Afternoon Olive-Branch Dappled Sunlight Shadow (14s gentle breeze cycle, shared across Hub & Drawers) -->
       <div class="foliage-breeze" aria-hidden="true">
         <svg viewBox="0 0 540 420" width="540" height="420">
           <defs>
@@ -76,6 +76,15 @@
           </g>
         </svg>
       </div>
+
+      <!-- Prominent Tactile Top-Left Back-to-Room Button (Drawer Mode Only) -->
+      <button id="btn-hub-back" class="hub-back-btn" type="button" title="返回房间大场景 (Esc)" aria-label="返回房间大场景">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="11.5 4.8 6.2 10 11.5 15.2"/>
+          <line x1="6.8" y1="10" x2="16.2" y2="10"/>
+        </svg>
+        <span class="hub-back-label">返回房间</span>
+      </button>
 
       <!-- Whisper-Quiet Frameless Gallery Micro-Icons Tucked Outside Top-Right Oak Frame -->
       <div class="gallery-controls" aria-label="画廊控制">
@@ -134,7 +143,7 @@
 
       <!-- First-Interaction Whisper Prompt Outside Bottom Oak Rim (Auto-fades permanently after 1 rotate + 1 drag) -->
       <div id="verb-hint" class="verb-hint">
-        <span>点击旋转 45°</span>
+        <span>点击旋转物件</span>
         <span class="verb-sep">·</span>
         <span>拖拽自由移动</span>
       </div>
@@ -178,17 +187,54 @@
           <button id="btn-clear" class="btn-clear-pin" type="button" title="清空已输入密码 (Backspace)" aria-label="清空已输入密码"></button>
         </section>
 
-        <!-- 8 Recessed Brass Drawer-Slot Pips Along Lower Groove -->
-        <nav class="drawer-pips-wrap" aria-label="8格抽屉切换">
+        <!-- Pure Passive 8-Gem Collection Progress Row (Non-Clickable; Switch Levels Exclusively via Grand Room Hub!) -->
+        <div class="drawer-pips-wrap" aria-label="本匣解锁收藏进度">
           <div id="drawer-grid" class="drawer-pips"></div>
-        </nav>
+        </div>
       </aside>
+
+      <!-- M3 REAL-ROOM SUNLIT ATELIER HUB PANORAMA (1600x900 Interactive Room Exploration Scene) -->
+      <section id="hub-scene" class="hub-scene" aria-label="晴日百物匣午后画室大场景">
+        <header class="hub-header">
+          <h1 class="hub-title">晴 日 百 物 匣</h1>
+          <div class="hub-rule" aria-hidden="true"></div>
+          <p class="hub-subtitle">CURIO DESK</p>
+        </header>
+
+        <div class="hub-controls" aria-label="房间目录控制">
+          <button id="btn-hub-clear-save" class="micro-icon-btn hub-clear-btn" type="button" title="清空通关收藏进度" aria-label="清空通关收藏进度" hidden>
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4.2 8.2A6.2 6.2 0 1 1 5.6 14.3"/>
+              <polyline points="3.5 4.2 3.8 8.4 8 8.1"/>
+            </svg>
+          </button>
+          <button id="btn-hub-mute" class="micro-icon-btn" type="button" title="拟声音效：开" aria-label="开关拟声音效" aria-pressed="false">
+            <svg class="icon-sound-on" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="3.5 8 7.2 8 11.2 4.6 11.2 15.4 7.2 12 3.5 12"/>
+              <path d="M14 7.4a3.8 3.8 0 0 1 0 5.2"/>
+              <path d="M16.1 5.4a6.6 6.6 0 0 1 0 9.2"/>
+            </svg>
+            <svg class="icon-sound-off" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="3.5 8 7.2 8 11.2 4.6 11.2 15.4 7.2 12 3.5 12"/>
+              <line x1="14" y1="7.5" x2="17.6" y2="12.5"/>
+              <line x1="17.6" y1="7.5" x2="14" y2="12.5"/>
+            </svg>
+          </button>
+        </div>
+
+        <div id="hub-hotspots" class="hub-hotspots" role="navigation" aria-label="房间内八件可探索物件"></div>
+
+        <footer class="hub-footer">
+          <div id="hub-pips" class="hub-pips" aria-hidden="true"></div>
+          <p id="hub-progress-text" class="hub-progress-text">探索房间物件解开谜匣 · 已启封 0 / 08</p>
+        </footer>
+      </section>
     </div>
   </main>
 
-  <script defer src="js/audio.js"></script>
-  <script defer src="js/levels.js"></script>
-  <script defer src="js/interaction.js"></script>
-  <script defer src="js/main.js"></script>
+  <script defer src="js/audio.js?v=6"></script>
+  <script defer src="js/levels.js?v=10"></script>
+  <script defer src="js/interaction.js?v=6"></script>
+  <script defer src="js/main.js?v=6"></script>
 </body>
 </html>
